@@ -57,8 +57,7 @@ eg.
   "line_number":1,
   "score_host":"192.168.8.100",
   "score_http_port":80,
-  "language":"en",
-  "seasonYear":26
+  "language":"en"
 }
 ```
 
@@ -83,10 +82,14 @@ cd judge
 Local Maven builds create a versioned JAR in `judge/target/`. Device installs
 and release assets must use the runtime filename `judge.jar`.
 
+The app version is an app release line (`MAJOR.MINOR.PATCH`, for example
+`26.2.0`). The major number is not a year; the contest season comes from the
+installed figures package version.
+
 For a manual device copy, rename the built JAR on the device:
 
 ```sh
-cp judge/target/judge-26.1.0.jar /var/opt/judge/bin/judge.jar
+cp judge/target/judge-26.2.0.jar /var/opt/judge/bin/judge.jar
 ```
 
 GitHub release automation publishes `judge.jar`. Figure and volume service
