@@ -9,6 +9,7 @@ assembly and preserved-history migration details are documented in
 ## Latest:
 
 - Add device discovery and Event Manager pairing, with an on-device pairing page, an EM-started request prompt, and request-time manager address lookup on port 8080. Remove the fixed Score host and port settings; existing paths and payloads stay in place.
+- Make the Admin Home menu tiles easier to read and label the current event.
 - Read figures from the 2027 sequence-first layout: sequence images in `images/`, sequence recordings in a language folder, shared device audio in `common-audio/<language>/`, and event downloads extracted to `figures/event/`. Requires figures package 2027.0.
 - Take the Known sequence season from the installed figures package version (`2027.0` gives `27`); the `seasonYear` setting is no longer used and existing settings files need no change.
 - Play separate pilot list instructions for global (`instructions-global.mp3`) and round-by-round (`instructions-rbr.mp3`) lists.

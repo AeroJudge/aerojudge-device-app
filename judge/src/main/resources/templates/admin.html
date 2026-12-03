@@ -4,7 +4,7 @@
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0" />
-  <title>Admin</title>
+  <title>Admin Home</title>
 
   <!-- CSS  -->
   <link href="/materialize/css/material_lcons.css" rel="stylesheet">
@@ -39,9 +39,7 @@
       color: inherit;
     }
     .admin-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-    .admin-grid .admin-tile { height:132px; margin:0; padding:8px 10px; }
-    .admin-grid .admin-tile-title { font-size:1.5rem; line-height:1.2; }
-    .admin-grid .admin-tile-text { font-size:1.18rem; line-height:1.2; }
+    .admin-grid .admin-tile { min-height:132px; height:100%; margin:0; padding:8px 10px; }
     .pairing-tile { border-color:#039be5; background:#e1f5fe; }
     .admin-tile {
       border: 2px solid #90a4ae;
@@ -65,7 +63,7 @@
     }
     .event-line {
       font-size: 1.6rem;
-      font-weight: 700;
+      font-weight: 400;
       color: #263238;
       margin: 0 0 12px;
     }
@@ -88,7 +86,7 @@
     <div class="container orange lighten-4 black-text">
 
       <div class="header-row">
-        <h2 class="heading">Admin</h2>
+        <h2 class="heading">Admin Home</h2>
         <div class="nav-buttons">
           <a href="/" class="waves-effect waves-light btn teal admin-nav-btn">
             <i class="material-icons left">exit_to_app</i>Exit
@@ -96,7 +94,7 @@
         </div>
       </div>
 
-      <p class="event-line" th:text="${compName}"></p>
+      <p class="event-line">Event: <strong th:text="${compName}"></strong></p>
 
       <a href="#clearActiveRoundModal" class="admin-tile-link modal-trigger" th:if="${activeRoundCanClear}">
         <div class="admin-tile clear-active-round-tile">
