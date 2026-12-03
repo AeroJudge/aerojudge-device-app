@@ -18,20 +18,23 @@
     .pairing-status-line { font-size:1.5rem; line-height:1.2; margin:3px 0; }
     .setting-row { display:flex; align-items:center; justify-content:space-between; padding:4px 0; }
     .setting-label { font-size:1.75rem; font-weight:500; }
-    .identity-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 20px; padding:4px 0; }
+    .identity-row { display:flex; align-items:center; justify-content:space-evenly; flex-wrap:wrap; gap:8px 20px; padding:4px 0; }
     .identity-item { display:flex; align-items:center; gap:12px; white-space:nowrap; }
     .identity-actions, .pairing-actions { text-align:center; margin-top:6px; }
     .event-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:6px; }
     .event-actions .btn { padding:0 9px; }
     .availability-note { font-size:1.35rem; margin:6px 0 0; text-align:center; }
     .number-control { display:flex; gap:10px; align-items:center; }
-    .number-btn { width:50px; height:50px; padding:0; line-height:50px; }
+    .number-btn { display:flex; align-items:center; justify-content:center; width:50px; height:50px; }
+    .number-face { width:40px; height:40px; padding:0; line-height:40px; pointer-events:none; }
+    .number-face i { line-height:40px; }
     .number-display { min-width:50px; text-align:center; font-size:1.8rem; font-weight:600; }
     .pair-actions { text-align:center; margin-top:12px; }
     #pairingCode, #pairingConfirm { text-align:center; padding-top:18px; }
-    .device-id { font-size:1.8rem; font-weight:600; white-space:nowrap; }
-    .pair-code { font-size:6rem; line-height:1.1; letter-spacing:.25em; font-weight:700; margin:12px 0; }
-    .pair-instruction { font-size:1.5rem; margin:16px 0 4px; }
+    #pairingCode:not([hidden]) { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:calc(100vh - 5rem); padding:2rem 0; }
+    .device-id { font-size:2.7rem; font-weight:600; white-space:nowrap; }
+    .pair-code { font-size:clamp(6rem, 17vw, 9rem); line-height:1.1; letter-spacing:.25em; font-weight:700; margin:2rem 0 2.4rem; }
+    .pair-instruction { font-size:1.5rem; margin:1.8rem 0 4px; }
     .confirm-heading { font-size:2.2rem; margin:10px 0; }
     .confirm-text { font-size:1.6rem; margin:6px 0; }
     .confirm-actions { display:flex; justify-content:center; gap:10px; margin-top:22px; flex-wrap:wrap; }
@@ -73,17 +76,17 @@
               <div class="identity-item">
                 <span class="setting-label">Line</span>
                 <div class="number-control" id="lineControl">
-                  <a href="#" class="btn number-btn blue" id="lineDown"><i class="material-icons">remove</i></a>
+                  <a href="#" class="number-btn" id="lineDown"><span class="btn blue number-face"><i class="material-icons">remove</i></span></a>
                   <span class="number-display" id="lineNumber"></span>
-                  <a href="#" class="btn number-btn blue" id="lineUp"><i class="material-icons">add</i></a>
+                  <a href="#" class="number-btn" id="lineUp"><span class="btn blue number-face"><i class="material-icons">add</i></span></a>
                 </div>
               </div>
               <div class="identity-item">
                 <span class="setting-label">Judge</span>
                 <div class="number-control" id="judgeControl">
-                  <a href="#" class="btn number-btn blue" id="judgeDown"><i class="material-icons">remove</i></a>
+                  <a href="#" class="number-btn" id="judgeDown"><span class="btn blue number-face"><i class="material-icons">remove</i></span></a>
                   <span class="number-display" id="judgeNumber"></span>
-                  <a href="#" class="btn number-btn blue" id="judgeUp"><i class="material-icons">add</i></a>
+                  <a href="#" class="number-btn" id="judgeUp"><span class="btn blue number-face"><i class="material-icons">add</i></span></a>
                 </div>
               </div>
             </div>

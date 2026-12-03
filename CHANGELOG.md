@@ -12,6 +12,7 @@ assembly and preserved-history migration details are documented in
 - Make the Admin Home menu tiles easier to read and label the current event.
 - Check the Event Manager's announced event ID against the saved pairing and require a recent announcement before outbound requests. Separate current-event refresh and reload, new-event pairing, and replacement-computer pairing on the device page.
 - Start the pairing code when staff approve an Event Manager pairing request from an admin page.
+- Enlarge and center the pairing code screen, and space the Line and Judge groups evenly with smaller visible edit buttons and full-size tap targets.
 - Read figures from the 2027 sequence-first layout: sequence images in `images/`, sequence recordings in a language folder, shared device audio in `common-audio/<language>/`, and event downloads extracted to `figures/event/`. Requires figures package 2027.0.
 - Take the Known sequence season from the installed figures package version (`2027.0` gives `27`); the `seasonYear` setting is no longer used and existing settings files need no change.
 - Play separate pilot list instructions for global (`instructions-global.mp3`) and round-by-round (`instructions-rbr.mp3`) lists.
