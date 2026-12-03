@@ -64,12 +64,12 @@ public class PilotService {
     private static final ObjectMapper LOCAL_SCORE_MAPPER = new ObjectMapper()
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
             .enable(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
-    private String PILOT_DAT_URL = "http://SCORE_HOST:SCORE_HTTP_PORT/scorepad/pilots.dat";
-    private String SCORE_UPLOAD_URL = "http://SCORE_HOST:SCORE_HTTP_PORT/scorepadupload/";
     @Autowired
     private CompService compService;
     @Autowired
     private SettingService settingService;
+    @Autowired
+    private ManagerAddressService managerAddress;
 
     @Autowired
     private DeviceClockService deviceClockService;
@@ -81,9 +81,9 @@ public class PilotService {
     public void getPilotsFileFromScore(DeviceClockService.ClockIntent intent) throws IOException {
         SettingDTO settingDTO = settingService.getSettings();
         int timeout = (int)Duration.ofSeconds(settingDTO.getScore_timeout()).toMillis();
-        PILOT_DAT_URL = PILOT_DAT_URL.replace("SCORE_HOST", settingDTO.getScore_host()).replace("SCORE_HTTP_PORT", String.valueOf(settingDTO.getScore_http_port()));
+        String url = managerAddress.requireBaseUrl() + "/scorepad/pilots.dat";
         // Updated deprecated URL, changed new URL(x) to URI.create(x).toURL() 2025-11 DPG
-        var connection = (java.net.HttpURLConnection) URI.create(PILOT_DAT_URL).toURL().openConnection();
+        var connection = (java.net.HttpURLConnection) URI.create(url).toURL().openConnection();
         connection.setConnectTimeout(timeout);
         connection.setReadTimeout(timeout);
         try (var body = connection.getInputStream()) {
@@ -445,8 +445,7 @@ public class PilotService {
         XmlMapper xmlMapper = new XmlMapper();
         String xml = xmlMapper.writeValueAsString(flightsUploadDTO);
 
-        //SettingDTO settingDTO = settingService.getSettings();
-        SCORE_UPLOAD_URL = SCORE_UPLOAD_URL.replace("SCORE_HOST", settingDTO.getScore_host()).replace("SCORE_HTTP_PORT", String.valueOf(settingDTO.getScore_http_port()));
+        String url = managerAddress.requireBaseUrl() + "/scorepadupload/";
 
         String flights_dat_file_name = "LINE" + settingDTO.getLine_number() + "_JUDGE" + settingDTO.getJudge_id() + "_flights.dat";
         String flights_dat_file_path = PILOT_SCORE_DIR + flights_dat_file_name;
@@ -456,7 +455,7 @@ public class PilotService {
         bw.write(xml);
         bw.close();
         Unirest.setTimeouts(Duration.ofSeconds(settingDTO.getScore_timeout()).toMillis(), Duration.ofSeconds(settingDTO.getScore_timeout()).toMillis());
-        HttpResponse<String> response = Unirest.post(SCORE_UPLOAD_URL)
+        HttpResponse<String> response = Unirest.post(url)
                 .header("Accept-Language", "en-au")
                 .field("uploadtype", "flightdata")
                 .field("keepbackup", "false")

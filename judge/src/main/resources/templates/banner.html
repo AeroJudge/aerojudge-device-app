@@ -182,6 +182,8 @@
         </svg>
       </div>
 
+      <div th:replace="~{pairing-request-modal::prompt}"></div>
+
 
       <script>
         let statusInfoInterval = null;
@@ -210,6 +212,8 @@
         }
 
         document.addEventListener('DOMContentLoaded', function () {
+          setInterval(checkPairingRequest, 5000);
+          checkPairingRequest();
           const modals = Array.from(document.querySelectorAll('.modal'));
           // Follow Materialize visibility without replacing page-specific modal callbacks.
           const updateBannerVisibility = function () {

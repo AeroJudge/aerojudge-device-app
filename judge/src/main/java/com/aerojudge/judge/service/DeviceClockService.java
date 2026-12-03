@@ -25,12 +25,16 @@ public class DeviceClockService {
 
     private static final Logger logger = LoggerFactory.getLogger(DeviceClockService.class);
     private final SettingService settings;
+    private final ManagerAddressService managerAddress;
     private final ReentrantLock helperLock = new ReentrantLock();
     private Process liveProcess;
     private volatile ClockState state = ClockState.UNAVAILABLE;
     private volatile boolean warningPending;
 
-    public DeviceClockService(SettingService settings) { this.settings = settings; }
+    public DeviceClockService(SettingService settings, ManagerAddressService managerAddress) {
+        this.settings = settings;
+        this.managerAddress = managerAddress;
+    }
 
     @PostConstruct
     public void initialize() {
@@ -66,8 +70,8 @@ public class DeviceClockService {
         try {
             var configured = settings.getSettings();
             int timeout = Math.toIntExact(TimeUnit.SECONDS.toMillis(configured.getScore_timeout()));
-            connection = (HttpURLConnection) URI.create("http://" + configured.getScore_host() + ":"
-                    + configured.getScore_http_port() + "/scorepad/pilots.dat").toURL().openConnection();
+            connection = (HttpURLConnection) URI.create(managerAddress.requireBaseUrl()
+                    + "/scorepad/pilots.dat").toURL().openConnection();
             connection.setConnectTimeout(timeout);
             connection.setReadTimeout(timeout);
             // Read headers from the same endpoint, without saving or parsing its body.

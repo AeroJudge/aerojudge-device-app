@@ -3,8 +3,6 @@ package com.aerojudge.judge.dto;
 public class SettingDTO {
     //Leave these as defaults for AeroJudge devices
     private int judge_id = 1;
-    private String score_host = "192.168.8.100";
-    private int score_http_port = 80;
     private int line_number = 1;
     private int score_poll_timeout = 2; //seconds
     private int score_timeout = 10; //seconds
@@ -25,20 +23,6 @@ public class SettingDTO {
     }
     public void setJudge_id(int judge_id) {
         this.judge_id = judge_id;
-    }
-
-    public String getScore_host() {
-        return score_host;
-    }
-    public void setScore_host(String score_host) {
-        this.score_host = score_host;
-    }
-
-    public int getScore_http_port() {
-        return score_http_port;
-    }
-    public void setScore_http_port(int score_http_port) {
-        this.score_http_port = score_http_port;
     }
 
     public int getScore_poll_timeout() {

@@ -415,6 +415,31 @@ public class RootController {
         return "newcomp";
     }
 
+    @GetMapping("/pairing")
+    public String pairing(@RequestParam(required = false) Integer sequences,
+            @RequestParam(required = false) String sequenceType,
+            @RequestParam(name = "score_mode", required = false) String scoreMode, Model model) throws IOException {
+        SettingDTO settings = settingService.getSettings();
+        model.addAttribute("settings", settings);
+        model.addAttribute("lineNumber", settings.getLine_number());
+        model.addAttribute("judgeId", settings.getJudge_id());
+        boolean hasEvent = compService.isCurrentComp();
+        model.addAttribute("hasEvent", hasEvent);
+        if (hasEvent) {
+            CompDTO comp = compService.getComp();
+            model.addAttribute("sequences", comp.getSequences());
+            model.addAttribute("sequenceType", comp.getSequenceType());
+            model.addAttribute("scoreMode", comp.getScore_mode());
+            model.addAttribute("eventSettingsPresent", true);
+        } else {
+            model.addAttribute("sequences", sequences);
+            model.addAttribute("sequenceType", sequenceType);
+            model.addAttribute("scoreMode", scoreMode);
+            model.addAttribute("eventSettingsPresent", sequences != null && sequenceType != null && scoreMode != null);
+        }
+        return "pairing";
+    }
+
     @GetMapping("/rounds")
     public String showRounds(@RequestParam(defaultValue = "completed", required = false) String mode, Model model)
             throws IOException {

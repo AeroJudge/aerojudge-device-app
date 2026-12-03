@@ -38,6 +38,11 @@
       text-decoration: none;
       color: inherit;
     }
+    .admin-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .admin-grid .admin-tile { height:132px; margin:0; padding:8px 10px; }
+    .admin-grid .admin-tile-title { font-size:1.5rem; line-height:1.2; }
+    .admin-grid .admin-tile-text { font-size:1.18rem; line-height:1.2; }
+    .pairing-tile { border-color:#039be5; background:#e1f5fe; }
     .admin-tile {
       border: 2px solid #90a4ae;
       border-radius: 8px;
@@ -67,6 +72,7 @@
     .clear-active-round-tile {
       border-color: #ef6c00;
       background: #fff3e0;
+      padding: 8px 12px;
     }
     .admin-tile-link:active .clear-active-round-tile {
       background: #ffe0b2;
@@ -98,32 +104,35 @@
           <div class="admin-tile-text">
             Cancel mistaken round start: <strong th:text="${activeRoundLabel}"></strong>
           </div>
-          <div class="admin-tile-text">
-            Only works if no scores exist for this round.
+        </div>
+      </a>
+
+      <div class="admin-grid">
+        <a href="/pairing" class="admin-tile-link">
+          <div class="admin-tile pairing-tile">
+            <div class="admin-tile-title">Device Pairing and Event Load</div>
+            <div class="admin-tile-text">Pair with the Event Manager and load an event.</div>
           </div>
-        </div>
-      </a>
-
-      <a href="/admin/comp" class="admin-tile-link">
-        <div class="admin-tile">
-          <div class="admin-tile-title">Event Admin</div>
-          <div class="admin-tile-text">Set sequence options, Score server actions, and load new events.</div>
-        </div>
-      </a>
-
-      <a href="/admin/scores" class="admin-tile-link">
-        <div class="admin-tile">
-          <div class="admin-tile-title">Score Fixes</div>
-          <div class="admin-tile-text">Resolve score mismatches and per-pilot fixes.</div>
-        </div>
-      </a>
-
-      <a href="/admin/device" class="admin-tile-link">
-        <div class="admin-tile">
-          <div class="admin-tile-title">Device Settings</div>
-          <div class="admin-tile-text">Scoring mode, line/judge numbers, and software updates.</div>
-        </div>
-      </a>
+        </a>
+        <a href="/admin/comp" class="admin-tile-link">
+          <div class="admin-tile">
+            <div class="admin-tile-title">Event Admin</div>
+            <div class="admin-tile-text">Sequence options and event refresh.</div>
+          </div>
+        </a>
+        <a href="/admin/scores" class="admin-tile-link">
+          <div class="admin-tile">
+            <div class="admin-tile-title">Score Fixes</div>
+            <div class="admin-tile-text">Score mismatches and per-pilot fixes.</div>
+          </div>
+        </a>
+        <a href="/admin/device" class="admin-tile-link">
+          <div class="admin-tile">
+            <div class="admin-tile-title">Device Settings</div>
+            <div class="admin-tile-text">Scoring mode and software updates.</div>
+          </div>
+        </a>
+      </div>
 
     </div>
   </div>

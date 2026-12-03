@@ -49,10 +49,11 @@ public class ScheduleService {
 
     // Score still calls them sequences...  :-)
     private static final String SEQUENCES_DAT_PATH = SettingUtils.getApplicationConfigPath() + "/sequences.dat";
-    private String SEQUENCES_DAT_URL = "http://SCORE_HOST:SCORE_HTTP_PORT/scorepad/sequences.dat";
 
     @Autowired
     private SettingService settingService;
+    @Autowired
+    private ManagerAddressService managerAddress;
 
     public ScheduleService() {
     }
@@ -120,9 +121,9 @@ public class ScheduleService {
         SettingDTO settingDTO = settingService.getSettings();
         int timeout = (int)Duration.ofSeconds(settingDTO.getScore_timeout()).toMillis();
 
-        SEQUENCES_DAT_URL = SEQUENCES_DAT_URL.replace("SCORE_HOST", settingDTO.getScore_host()).replace("SCORE_HTTP_PORT", String.valueOf(settingDTO.getScore_http_port()));
+        String url = managerAddress.requireBaseUrl() + "/scorepad/sequences.dat";
         // Updated deprecated URL, changed new URL(x) to URI.create(x).toURL() 2025-11 DPG
-        FileUtils.copyURLToFile(URI.create(SEQUENCES_DAT_URL).toURL(), new File(SEQUENCES_DAT_PATH),timeout,timeout);
+        FileUtils.copyURLToFile(URI.create(url).toURL(), new File(SEQUENCES_DAT_PATH),timeout,timeout);
         // Clear cache only after successful download - forces reload with new data on next access
         this.schedules = null;
         logger.info("Sequence cache cleared - will reload on next access.");

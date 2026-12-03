@@ -41,8 +41,6 @@ public class CompService {
     private final String COMP_FILE_NAME = SettingUtils.getApplicationConfigPath() + "/comp.json";
     private static final String COMP_INFO_DAT_PATH = SettingUtils.getApplicationConfigPath() + "/contest_info.dat";
     private static final String COMP_PREFS_DAT_PATH = SettingUtils.getApplicationConfigPath() + "/contest_prefs.dat";
-    private String COMP_INFO_DAT_URL = "http://SCORE_HOST:SCORE_HTTP_PORT/scorepad/contest_info.dat";
-    private String COMP_PREFS_DAT_URL = "http://SCORE_HOST:SCORE_HTTP_PORT/scorepad/contest_prefs.dat";
 
     private CompDTO compDTO = null;  // There is only one instance of compDTO data so why not just load it here.
 
@@ -50,15 +48,18 @@ public class CompService {
     private SettingService settingService;
 
     @Autowired
+    private ManagerAddressService managerAddress;
+
+    @Autowired
     private RoundsService roundsService;
 
     public void getContestInfoFileFromScore() throws MalformedURLException, IOException {
         SettingDTO settingDTO = settingService.getSettings();
-        COMP_INFO_DAT_URL = COMP_INFO_DAT_URL.replace("SCORE_HOST", settingDTO.getScore_host()).replace("SCORE_HTTP_PORT", String.valueOf(settingDTO.getScore_http_port()));
         try {
+            String url = managerAddress.requireBaseUrl() + "/scorepad/contest_info.dat";
             int timeout = (int)Duration.ofSeconds(settingDTO.getScore_timeout()).toMillis();
             // Updated deprecated URL, changed new URL(x) to URI.create(x).toURL() 2025-11 DPG
-            FileUtils.copyURLToFile(URI.create(COMP_INFO_DAT_URL).toURL(), new File(COMP_INFO_DAT_PATH),timeout,timeout);
+            FileUtils.copyURLToFile(URI.create(url).toURL(), new File(COMP_INFO_DAT_PATH),timeout,timeout);
         } catch (Exception e) {
             try {
                 // Score is probably turned off.
@@ -71,11 +72,11 @@ public class CompService {
 
     public void getContestPrefsFileFromScore() throws MalformedURLException, IOException {
         SettingDTO settingDTO = settingService.getSettings();
-        COMP_PREFS_DAT_URL = COMP_PREFS_DAT_URL.replace("SCORE_HOST", settingDTO.getScore_host()).replace("SCORE_HTTP_PORT", String.valueOf(settingDTO.getScore_http_port()));
         try {
+            String url = managerAddress.requireBaseUrl() + "/scorepad/contest_prefs.dat";
             int timeout = (int)Duration.ofSeconds(settingDTO.getScore_timeout()).toMillis();
             // Updated deprecated URL, changed new URL(x) to URI.create(x).toURL() 2025-11 DPG
-            FileUtils.copyURLToFile(URI.create(COMP_PREFS_DAT_URL).toURL(), new File(COMP_PREFS_DAT_PATH),timeout,timeout);
+            FileUtils.copyURLToFile(URI.create(url).toURL(), new File(COMP_PREFS_DAT_PATH),timeout,timeout);
         } catch (Exception e) {
             try {
                 // Score is probably turned off.

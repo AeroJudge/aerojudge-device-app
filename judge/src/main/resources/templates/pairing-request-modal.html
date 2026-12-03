@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+  <div th:fragment="prompt">
+    <link href="/device-modal.css" rel="stylesheet" />
+    <div id="pairingRequestModal" class="modal device-modal device-modal--standard">
+      <div class="modal-content light-blue lighten-4">
+        <h5>Pair with Event Manager?</h5>
+        <p>Computer <strong id="pairingRequestManager"></strong> is requesting to pair with this device</p>
+      </div>
+      <div class="modal-footer light-blue lighten-4">
+        <button type="button" id="denyPairingRequest" class="btn blue-grey">Deny</button>
+        <button type="button" id="approvePairingRequest" class="btn blue">Approve</button>
+      </div>
+    </div>
+    <script>
+      let pairingRequestVisible = false;
+      let pairingRequestChecking = false;
+      document.addEventListener('DOMContentLoaded', function() {
+        const element = document.getElementById('pairingRequestModal');
+        document.body.appendChild(element);
+        // Page scripts may initialize every modal; apply this prompt's options last.
+        setTimeout(function() { M.Modal.init(element, { dismissible: false }); }, 0);
+      });
+      function pairingFirstBootUrl() {
+        if (window.location.pathname !== '/newcomp') return '/pairing';
+        const sequences = document.querySelector('input[name="knownSeqCount"]:checked');
+        const type = document.querySelector('input[name="sequenceType"]:checked');
+        const mode = document.querySelector('input[name="score_mode"]:checked');
+        if (!sequences || !type || !mode) return '/pairing';
+        return '/pairing?sequences=' + encodeURIComponent(sequences.value)
+            + '&sequenceType=' + encodeURIComponent(type.value)
+            + '&score_mode=' + encodeURIComponent(mode.value);
+      }
+      function checkPairingRequest() {
+        if (pairingRequestChecking) return;
+        pairingRequestChecking = true;
+        $.getJSON('/api/pairing/local/state').done(function(view) {
+          const modal = M.Modal.getInstance(document.getElementById('pairingRequestModal'));
+          if (view.pendingRequest) {
+            document.getElementById('pairingRequestManager').textContent = view.pendingRequest.managerName || '';
+            if (!pairingRequestVisible) {
+              pairingRequestVisible = true;
+              $.post('/api/pairing/local/wake').always(function() { modal.open(); });
+            }
+          } else if (pairingRequestVisible) {
+            pairingRequestVisible = false;
+            modal.close();
+          }
+        }).always(function() { pairingRequestChecking = false; });
+      }
+      $('#denyPairingRequest').on('click', function() {
+        $.post('/api/pairing/local/request/dismiss').done(function() {
+          pairingRequestVisible = false;
+          M.Modal.getInstance(document.getElementById('pairingRequestModal')).close();
+        });
+      });
+      $('#approvePairingRequest').on('click', function() {
+        $.post('/api/pairing/local/request/dismiss').done(function() {
+          window.location = pairingFirstBootUrl();
+        });
+      });
+    </script>
+  </div>
+</body>
+</html>

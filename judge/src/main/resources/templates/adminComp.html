@@ -153,27 +153,13 @@
           <a href="#" id="refreshEvent" class="waves-effect waves-light btn blue">
             <i class="material-icons left">sync</i>Refresh Event
           </a>
-          <a href="#" id="loadNewEvent" class="waves-effect waves-light btn red darken-1">
+          <a href="/pairing" id="loadNewEvent" class="waves-effect waves-light btn red darken-1">
             <i class="material-icons left">fiber_new</i>Load NEW Event
           </a>
         </div>
         <div class="warning-note">
           <i class="material-icons" style="vertical-align: middle; font-size: 1.5rem;">warning</i>
           Load NEW archives current scores
-        </div>
-      </div>
-
-      <!-- Confirmation Modal for New Event -->
-      <div id="confirmNewEventModal" class="modal device-modal device-modal--standard">
-        <div class="modal-content">
-          <h5><i class="material-icons red-text">warning</i>Load NEW Event?</h5>
-          <p style="color: #666" class="device-modal__secondary">
-            This will archive current scores, clear pilot data, and load fresh data from Score.
-          </p>
-        </div>
-        <div class="modal-footer">
-          <a href="#!" class="modal-close waves-effect waves-red btn-flat">Cancel</a>
-          <a href="#!" id="confirmNewEventBtn" class="waves-effect waves-light btn red">Yes, Load New</a>
         </div>
       </div>
 
@@ -348,53 +334,6 @@
             M.toast({ html: 'Error: ' + errObj.responseJSON.message, classes: 'red', displayLength: 5000 });
           } else {
             M.toast({ html: 'Error refreshing event', classes: 'red', displayLength: 5000 });
-          }
-        }
-      });
-    });
-
-    // Load NEW Event - show confirmation modal
-    $("#loadNewEvent").click(function (e) {
-      e.preventDefault();
-      var modal = M.Modal.getInstance(document.getElementById('confirmNewEventModal'));
-      modal.open();
-    });
-
-    // Confirm new event load
-    $("#confirmNewEventBtn").click(function (e) {
-      e.preventDefault();
-      var modal = M.Modal.getInstance(document.getElementById('confirmNewEventModal'));
-      modal.close();
-
-      var sequences = parseInt($('input[name="knownSeqCount"]:checked').val());
-      var seqType = $('input[name="sequenceType"]:checked').val();
-
-      $.ajax({
-        type: "POST",
-        url: "/api/comp?edit=false",
-        data: JSON.stringify({
-          score_mode: scoreMode,
-          sequences: sequences,
-          unknown_sequences: 1,
-          sequenceType: seqType
-        }),
-        contentType: "application/json; charset=utf-8",
-        dataType: "json",
-        success: function (data) {
-          if (data.result === "ok") {
-            M.toast({ html: 'New event loaded', classes: 'green', displayLength: 5000 });
-            setTimeout(function() {
-              window.location = '/validate-sequences';
-            }, 2000);
-          } else {
-            M.toast({ html: 'Error: ' + data.message, classes: 'red', displayLength: 5000 });
-          }
-        },
-        error: function (errObj) {
-          if (typeof errObj.responseJSON != "undefined") {
-            M.toast({ html: 'Error: ' + errObj.responseJSON.message, classes: 'red', displayLength: 5000 });
-          } else {
-            M.toast({ html: 'Error loading new event', classes: 'red', displayLength: 5000 });
           }
         }
       });

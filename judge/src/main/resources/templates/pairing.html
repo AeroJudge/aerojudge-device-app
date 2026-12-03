@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0" />
+  <title>Device Pairing and Event Load</title>
+  <link href="/materialize/css/material_lcons.css" rel="stylesheet" />
+  <link href="/materialize/css/materialize.min.css" rel="stylesheet" />
+  <link href="/device-modal.css" rel="stylesheet" />
+  <link href="/device-gesture.css" rel="stylesheet" />
+  <link href="/device-toast.css" rel="stylesheet" />
+  <style>
+    .header-row { display:flex; align-items:center; justify-content:space-between; margin:12px 0 8px; }
+    .heading { font-size:2rem; margin:0; }
+    .nav-buttons { display:flex; gap:6px; }
+    .admin-box { border:2px solid #90a4ae; border-radius:8px; padding:12px 16px; background:#fafafa; margin-bottom:10px; }
+    .admin-box-title { font-size:1.6rem; font-weight:600; color:#455a64; }
+    .setting-row { display:flex; align-items:center; justify-content:space-between; padding:4px 0; }
+    .setting-label { font-size:1.5rem; }
+    .number-control { display:flex; gap:10px; align-items:center; }
+    .number-btn { width:50px; height:50px; padding:0; line-height:50px; }
+    .number-display { min-width:50px; text-align:center; font-size:1.8rem; font-weight:600; }
+    .pair-actions { text-align:center; margin-top:12px; }
+    #pairingCode, #pairingConfirm { text-align:center; padding-top:18px; }
+    .device-id { font-size:1.8rem; font-weight:600; white-space:nowrap; }
+    .pair-code { font-size:6rem; line-height:1.1; letter-spacing:.25em; font-weight:700; margin:12px 0; }
+    .pair-instruction { font-size:1.5rem; margin:16px 0 4px; }
+    .confirm-heading { font-size:2.2rem; margin:10px 0; }
+    .confirm-text { font-size:1.6rem; margin:6px 0; }
+    .confirm-actions { display:flex; justify-content:center; gap:10px; margin-top:22px; flex-wrap:wrap; }
+    .message { font-size:1.4rem; color:#b71c1c; text-align:center; min-height:2rem; }
+    .modal .modal-content { background:#e1f5fe; }
+  </style>
+</head>
+<body class="light-blue lighten-4">
+  <div class="section no-pad-bot light-blue lighten-4">
+    <div class="container light-blue lighten-4 black-text">
+      <div id="pairingOpening">
+        <div class="header-row">
+          <h2 class="heading">Device Pairing and Event Load</h2>
+          <div class="nav-buttons" th:if="${hasEvent}">
+            <a href="/admin" class="btn blue-grey">Admin Menu</a>
+            <a href="/" class="btn teal">Exit</a>
+          </div>
+          <div class="nav-buttons" th:unless="${hasEvent}"><a href="/newcomp" class="btn blue-grey">First Boot</a></div>
+        </div>
+        <div th:unless="${eventSettingsPresent}" class="admin-box center-align">
+          <p>Event settings are missing.</p><a href="/newcomp" class="btn blue">Back to First Boot</a>
+        </div>
+        <div th:if="${eventSettingsPresent}">
+          <div class="admin-box">
+            <div class="admin-box-title">Pairing</div>
+            <p style="font-size:1.5rem; margin:5px 0;">Paired with: <span id="pairedWith">Not paired</span></p>
+          </div>
+          <div class="admin-box">
+            <div class="setting-row">
+              <span class="setting-label">Line Number:</span>
+              <div class="number-control" id="lineControl">
+                <a href="#" class="btn number-btn blue" id="lineDown"><i class="material-icons">remove</i></a>
+                <span class="number-display" id="lineNumber"></span>
+                <a href="#" class="btn number-btn blue" id="lineUp"><i class="material-icons">add</i></a>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Judge Number:</span>
+              <div class="number-control" id="judgeControl">
+                <a href="#" class="btn number-btn blue" id="judgeDown"><i class="material-icons">remove</i></a>
+                <span class="number-display" id="judgeNumber"></span>
+                <a href="#" class="btn number-btn blue" id="judgeUp"><i class="material-icons">add</i></a>
+              </div>
+            </div>
+            <div class="center-align" th:if="${hasEvent}"><a href="#changeWarning" class="btn blue modal-trigger" id="changeIdentity">Change</a></div>
+          </div>
+          <div class="pair-actions"><button type="button" id="pairButton" class="btn-large blue">Pair</button></div>
+        </div>
+      </div>
+
+      <div id="pairingCode" hidden>
+        <div class="device-id">Device ID: <span id="deviceId"></span></div>
+        <p class="pair-instruction">Enter this code on the Event Manager to pair this device.</p>
+        <div class="pair-code" id="codeText"></div>
+        <button type="button" class="btn blue-grey" id="cancelCode">Cancel</button>
+      </div>
+
+      <div id="pairingConfirm" hidden>
+        <h2 class="confirm-heading" id="confirmHeading"></h2>
+        <p class="confirm-text" id="confirmDescription"></p>
+        <p class="confirm-text">Event Manager: <span id="confirmManager"></span></p>
+        <div class="confirm-actions">
+          <button type="button" class="btn blue-grey choice" data-choice="cancel">Cancel</button>
+          <button type="button" class="btn blue choice" data-choice="continue" id="continueChoice">Continue</button>
+          <button type="button" class="btn blue choice" data-choice="reload" id="reloadChoice">Reload and archive scores</button>
+          <button type="button" class="btn blue choice" data-choice="keep" id="keepChoice">Keep scores</button>
+        </div>
+      </div>
+      <p class="message" id="pairingMessage"></p>
+    </div>
+  </div>
+
+  <div id="changeWarning" class="modal device-modal device-modal--standard">
+    <div class="modal-content"><h5>Change line or judge?</h5><p>Changing line or judge requires reloading the event. Current scores will be archived.</p></div>
+    <div class="modal-footer">
+      <a href="#!" class="modal-close btn-flat">Cancel</a>
+      <a href="#!" class="modal-close btn blue" id="confirmChange">Change</a>
+    </div>
+  </div>
+
+  <script src="/jquery-3.6.4.min.js"></script>
+  <script src="/materialize/js/materialize.js"></script>
+  <script th:inline="javascript">
+    /*<![CDATA[*/
+    const hasEvent = /*[[${hasEvent}]]*/ false;
+    const eventSettingsPresent = /*[[${eventSettingsPresent}]]*/ false;
+    const eventSequences = /*[[${sequences}]]*/ null;
+    const eventSequenceType = /*[[${sequenceType}]]*/ null;
+    const eventScoreMode = /*[[${scoreMode}]]*/ null;
+    const originalLine = /*[[${lineNumber}]]*/ 1;
+    const originalJudge = /*[[${judgeId}]]*/ 1;
+    let line = hasEvent ? originalLine : null;
+    let judge = hasEvent ? originalJudge : null;
+    let changing = !hasEvent;
+    let previousPhase = 'idle';
+    let polling = null;
+    let busy = false;
+
+    function message(text) { $('#pairingMessage').text(text || ''); }
+    function changed() { return hasEvent && (line !== originalLine || judge !== originalJudge); }
+    function controls() {
+      $('#lineNumber').text(line === null ? '—' : line);
+      $('#judgeNumber').text(judge === null ? '—' : judge);
+      $('#lineControl a, #judgeControl a').toggle(changing);
+      $('#pairButton').prop('disabled', busy || !eventSettingsPresent || line === null || judge === null || !window.deviceReady);
+    }
+    function changeNumber(which, delta) {
+      let value = which === 'line' ? line : judge;
+      value = value === null ? 1 : Math.max(1, Math.min(8, value + delta));
+      if (which === 'line') line = value; else judge = value;
+      controls();
+    }
+    $('#lineDown').on('click', function(e) { e.preventDefault(); changeNumber('line', -1); });
+    $('#lineUp').on('click', function(e) { e.preventDefault(); changeNumber('line', 1); });
+    $('#judgeDown').on('click', function(e) { e.preventDefault(); changeNumber('judge', -1); });
+    $('#judgeUp').on('click', function(e) { e.preventDefault(); changeNumber('judge', 1); });
+    $('#confirmChange').on('click', function() { changing = true; controls(); });
+
+    function show(view) {
+      window.deviceReady = !!view.deviceId;
+      $('#pairedWith').text(view.pairing ? ((view.pairing.managerName || '') + ' — ' + (view.pairing.eventName || '')) : 'Not paired');
+      $('#pairingOpening').prop('hidden', view.phase !== 'idle');
+      $('#pairingCode').prop('hidden', view.phase !== 'code');
+      $('#pairingConfirm').prop('hidden', view.phase !== 'confirm');
+      if (view.phase === 'code') {
+        $('#deviceId').text(view.deviceId);
+        $('#codeText').text(view.code);
+      } else if (view.phase === 'confirm') {
+        $('#confirmHeading').text(view.sameEvent
+            ? 'Event ' + (view.eventName || '') + ' is already loaded on this device.'
+            : 'Load event ' + (view.eventName || '') + '?');
+        $('#confirmDescription').text(view.sameEvent ? '' : 'Current scores will be archived.');
+        $('#confirmManager').text(view.managerName || '');
+        $('#continueChoice').toggle(!view.sameEvent);
+        $('#reloadChoice').toggle(!!view.sameEvent);
+        $('#keepChoice').toggle(!!view.sameEvent && !changed());
+      }
+      if (previousPhase === 'code' && view.phase === 'idle') message('Pairing code expired.');
+      if (previousPhase === 'confirm' && view.phase === 'idle') message('Pairing was not confirmed in time.');
+      if (!window.deviceReady && view.phase === 'idle') message('Device ID could not be read. Pairing is not available.');
+      previousPhase = view.phase;
+      controls();
+      if (view.phase !== 'idle' && !polling) polling = setInterval(readState, 1000);
+      if (view.phase === 'idle' && polling) { clearInterval(polling); polling = null; }
+    }
+    function readState() { if (!busy) $.getJSON('/api/pairing/local/state').done(show); }
+
+    $('#pairButton').on('click', function() {
+      if (busy) return;
+      busy = true; controls(); message('');
+      $.post('/api/pairing/local/start').done(show).fail(function() { message('Could not start pairing.'); })
+        .always(function() { busy = false; controls(); });
+    });
+    $('#cancelCode').on('click', function() {
+      $.post('/api/pairing/local/cancel').done(function(view) { previousPhase = 'idle'; show(view); });
+    });
+    $('.choice').on('click', function() {
+      if (busy) return;
+      busy = true; $('.choice').prop('disabled', true);
+      const choice = $(this).data('choice');
+      $.ajax({ type:'POST', url:'/api/pairing/local/confirm', contentType:'application/json',
+        data:JSON.stringify({choice:choice}) }).done(function(view) {
+          previousPhase = 'idle'; show(view);
+          if (choice === 'keep') window.location = '/';
+          else if (choice === 'continue' || choice === 'reload') loadEvent();
+        }).fail(function(error) {
+          message(error.responseJSON && error.responseJSON.message ? error.responseJSON.message : 'Could not confirm pairing.');
+        }).always(function() { busy = false; $('.choice').prop('disabled', false); controls(); });
+    });
+
+    function saveSettings() {
+      return $.getJSON('/api/settings').then(function(settings) {
+        settings.line_number = line;
+        settings.judge_id = judge;
+        return $.ajax({ type:'POST', url:'/api/settings', contentType:'application/json', dataType:'json', data:JSON.stringify(settings) });
+      });
+    }
+    function rollbackSettings() {
+      return $.getJSON('/api/settings').then(function(settings) {
+        settings.line_number = originalLine;
+        settings.judge_id = originalJudge;
+        return $.ajax({ type:'POST', url:'/api/settings', contentType:'application/json', dataType:'json', data:JSON.stringify(settings) });
+      });
+    }
+    function loadEvent() {
+      busy = true; controls();
+      const settingsChanged = !hasEvent || changed();
+      let settingsSaved = false;
+      const saved = settingsChanged ? saveSettings() : $.Deferred().resolve().promise();
+      saved.then(function(saveResult) {
+        if (settingsChanged && saveResult.result !== 'ok') {
+          return $.Deferred().reject({responseJSON:{message:saveResult.message || 'Could not save settings.'}}).promise();
+        }
+        settingsSaved = settingsChanged;
+        return $.ajax({ type:'POST', url:'/api/comp?edit=false', contentType:'application/json', dataType:'json',
+          data:JSON.stringify({ score_mode:eventScoreMode, sequences:eventSequences,
+            unknown_sequences:1, sequenceType:eventSequenceType }) });
+      }).done(function(result) {
+        if (result.result !== 'ok') { loadFailed(result.message, settingsSaved); return; }
+        M.toast({ html:'Event loaded successfully', classes:'green', displayLength:5000 });
+        setTimeout(function() { window.location = '/validate-sequences'; }, 2000);
+      }).fail(function(error) {
+        loadFailed(error.responseJSON && error.responseJSON.message ? error.responseJSON.message : 'Could not load event.', settingsSaved);
+      });
+    }
+    function loadFailed(text, settingsSaved) {
+      if (settingsSaved) rollbackSettings().fail(function() { message(text + ' Could not restore line and judge.'); });
+      line = hasEvent ? originalLine : null;
+      judge = hasEvent ? originalJudge : null;
+      message(text);
+      busy = false; controls();
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+      M.Modal.init(document.querySelectorAll('.modal'));
+      controls(); readState();
+    });
+    /*]]>*/
+  </script>
+</body>
+</html>

@@ -176,36 +176,24 @@
       </div>
 
       <!-- Box 2: Device Identity -->
-      <div class="warning-box">
-        <div class="warning-box-title">
-          <i class="material-icons" style="vertical-align: middle; margin-right: 6px; font-size: 1.5rem;">warning</i>
+      <div class="admin-box">
+        <div class="admin-box-title">
           Device Identity
-        </div>
-        <div class="warning-text" style="margin-bottom: 6px;">
-          Changing these requires Score connection. Current scores will be archived.
         </div>
 
         <div class="setting-row">
           <div class="setting-label">Line Number:</div>
-          <div class="number-control">
-            <a href="#" class="btn number-btn blue" id="lineDown"><i class="material-icons">remove</i></a>
-            <span class="number-display" id="lineNumber">1</span>
-            <a href="#" class="btn number-btn blue" id="lineUp"><i class="material-icons">add</i></a>
-          </div>
+          <span class="number-display" id="lineNumber" th:text="${lineNumber}">1</span>
         </div>
 
         <div class="setting-row">
           <div class="setting-label">Judge Number:</div>
-          <div class="number-control">
-            <a href="#" class="btn number-btn blue" id="judgeDown"><i class="material-icons">remove</i></a>
-            <span class="number-display" id="judgeNumber">1</span>
-            <a href="#" class="btn number-btn blue" id="judgeUp"><i class="material-icons">add</i></a>
-          </div>
+          <span class="number-display" id="judgeNumber" th:text="${judgeId}">1</span>
         </div>
 
         <div class="center" style="margin-top: 6px;">
-          <a href="#" id="saveDeviceIdentity" class="waves-effect waves-light btn red darken-1">
-            <i class="material-icons left">save</i>Save & Load NEW
+          <a href="/pairing" class="waves-effect waves-light btn blue">
+            Device Pairing and Event Load
           </a>
         </div>
       </div>
@@ -229,20 +217,6 @@
             <div class="indeterminate"></div>
           </div>
           <div id="updateMessage" style="font-size: 1.5rem; text-align: center; margin-top: 5px;"></div>
-        </div>
-      </div>
-
-      <!-- Confirmation Modal for Device Identity -->
-      <div id="confirmDeviceModal" class="modal device-modal device-modal--standard">
-        <div class="modal-content">
-          <h5><i class="material-icons red-text">warning</i>Change Device Identity?</h5>
-          <p style="color: #666" class="device-modal__secondary">
-            This will save new Line/Judge numbers, connect to Score, archive current scores, and load fresh event data.
-          </p>
-        </div>
-        <div class="modal-footer">
-          <a href="#!" class="modal-close waves-effect waves-red btn-flat">Cancel</a>
-          <a href="#!" id="confirmDeviceBtn" class="waves-effect waves-light btn red">Yes, Save & Load</a>
         </div>
       </div>
 
@@ -282,15 +256,7 @@
   <script th:inline="javascript">
     /*<![CDATA[*/
     const scoreMode = /*[[${scoreMode}]]*/ 'global';
-    const lineNumber = /*[[${lineNumber}]]*/ 1;
-    const judgeId = /*[[${judgeId}]]*/ 1;
     const attemptAutoSyncScores = /*[[${attemptAutoSyncScores}]]*/ false;
-
-    // Store original values for rollback
-    let originalLineNumber = lineNumber;
-    let originalJudgeId = judgeId;
-    let currentLineNumber = lineNumber;
-    let currentJudgeId = judgeId;
 
     function formatReleaseVersion(version) {
       if (!version || version === 'unknown') {
@@ -312,8 +278,6 @@
       $("input[name=score_mode][value=" + scoreMode + "]").prop('checked', true);
       $("input[name=attempt_auto_sync_scores][value=" + attemptAutoSyncScores + "]").prop('checked', true);
       updateAutoSyncScoresVisibility();
-      $('#lineNumber').text(currentLineNumber);
-      $('#judgeNumber').text(currentJudgeId);
 
       // Fetch current version
       $.ajax({
@@ -344,40 +308,6 @@
       }
     }
 
-    // Line Number controls
-    $('#lineDown').click(function(e) {
-      e.preventDefault();
-      if (currentLineNumber > 1) {
-        currentLineNumber--;
-        $('#lineNumber').text(currentLineNumber);
-      }
-    });
-
-    $('#lineUp').click(function(e) {
-      e.preventDefault();
-      if (currentLineNumber < 8) {
-        currentLineNumber++;
-        $('#lineNumber').text(currentLineNumber);
-      }
-    });
-
-    // Judge Number controls
-    $('#judgeDown').click(function(e) {
-      e.preventDefault();
-      if (currentJudgeId > 1) {
-        currentJudgeId--;
-        $('#judgeNumber').text(currentJudgeId);
-      }
-    });
-
-    $('#judgeUp').click(function(e) {
-      e.preventDefault();
-      if (currentJudgeId < 8) {
-        currentJudgeId++;
-        $('#judgeNumber').text(currentJudgeId);
-      }
-    });
-
     // Save Scoring Mode (local only)
     $("#saveScoringMode").click(function(e) {
       e.preventDefault();
@@ -402,94 +332,6 @@
         },
         error: function () {
           M.toast({ html: 'Error saving mode', classes: 'red', displayLength: 5000 });
-        }
-      });
-    });
-
-    // Save Device Identity - show confirmation modal
-    $("#saveDeviceIdentity").click(function(e) {
-      e.preventDefault();
-
-      // Check if values actually changed
-      if (currentLineNumber === originalLineNumber && currentJudgeId === originalJudgeId) {
-        M.toast({ html: 'No changes to save', classes: 'blue', displayLength: 5000 });
-        return;
-      }
-
-      var modal = M.Modal.getInstance(document.getElementById('confirmDeviceModal'));
-      modal.open();
-    });
-
-    // Confirm device identity change - atomic operation
-    $("#confirmDeviceBtn").click(function(e) {
-      e.preventDefault();
-      var modal = M.Modal.getInstance(document.getElementById('confirmDeviceModal'));
-      modal.close();
-
-      // Step 1: Fetch current settings to preserve score_host/score_http_port
-      $.ajax({
-        type: "GET",
-        url: "/api/settings",
-        dataType: "json",
-        success: function (currentSettings) {
-          // Step 2: Merge new values into current settings
-          currentSettings.line_number = $('#lineNumber').text();
-          currentSettings.judge_id = $('#judgeNumber').text();
-
-          // Step 3: Save merged settings
-          $.ajax({
-            type: "POST",
-            url: "/api/settings",
-            data: JSON.stringify(currentSettings),
-            contentType: "application/json; charset=utf-8",
-            dataType: "json",
-            success: function (data) {
-              if (data.result === "ok") {
-                // Step 4: Attempt NEW event load
-                $.ajax({
-                  type: "POST",
-                  url: "/api/comp?edit=false",
-                  data: JSON.stringify({
-                    score_mode: $('input[name="score_mode"]:checked').val(),
-                    sequences: 2,
-                    unknown_sequences: 1,
-                    sequenceType: 'std'
-                  }),
-                  contentType: "application/json; charset=utf-8",
-                  dataType: "json",
-                  success: function (data) {
-                    if (data.result === "ok") {
-                      M.toast({ html: 'Device updated & new event loaded', classes: 'green', displayLength: 5000 });
-                      setTimeout(function() {
-                        window.location = '/validate-sequences';
-                      }, 2000);
-                    } else {
-                      // Rollback settings
-                      rollbackSettings(currentSettings);
-                      M.toast({ html: 'Error loading event: ' + data.message + '. Settings NOT changed.', classes: 'red', displayLength: 5000 });
-                    }
-                  },
-                  error: function (errObj) {
-                    // Rollback settings
-                    rollbackSettings(currentSettings);
-                    var msg = 'Could not connect to Score. Settings NOT changed.';
-                    if (typeof errObj.responseJSON != "undefined") {
-                      msg = 'Error: ' + errObj.responseJSON.message + '. Settings NOT changed.';
-                    }
-                    M.toast({ html: msg, classes: 'red', displayLength: 5000 });
-                  }
-                });
-              } else {
-                M.toast({ html: 'Error saving settings: ' + data.message, classes: 'red', displayLength: 5000 });
-              }
-            },
-            error: function () {
-              M.toast({ html: 'Error saving settings', classes: 'red', displayLength: 5000 });
-            }
-          });
-        },
-        error: function () {
-          M.toast({ html: 'Error fetching current settings', classes: 'red', displayLength: 5000 });
         }
       });
     });
@@ -631,26 +473,6 @@
         }
       });
     });
-
-    // Rollback settings to original values
-    function rollbackSettings(currentSettings) {
-      currentSettings.line_number = originalLineNumber;
-      currentSettings.judge_id = originalJudgeId;
-      $.ajax({
-        type: "POST",
-        url: "/api/settings",
-        data: JSON.stringify(currentSettings),
-        contentType: "application/json; charset=utf-8",
-        dataType: "json",
-        success: function () {
-          // Reset display to original values
-          currentLineNumber = originalLineNumber;
-          currentJudgeId = originalJudgeId;
-          $('#lineNumber').text(currentLineNumber);
-          $('#judgeNumber').text(currentJudgeId);
-        }
-      });
-    }
 
     /*]]>*/
   </script>

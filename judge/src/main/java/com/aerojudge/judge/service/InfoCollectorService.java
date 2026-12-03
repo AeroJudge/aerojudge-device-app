@@ -51,6 +51,9 @@ public class InfoCollectorService {
     @Autowired
     private SettingService settingService;
 
+    @Autowired
+    private ManagerAddressService managerAddress;
+
     @PostConstruct
     void readBoardIdentity() {
         byte[] bytes;
@@ -216,7 +219,7 @@ public class InfoCollectorService {
             HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(settingDTO.getScore_poll_timeout())).build();
 
             // Call a service within score to check if its available - this would best be a health check endpoint but score doesn't have one yet.
-            String statusUrl = "http://" + settingDTO.getScore_host() + ":" + String.valueOf(settingDTO.getScore_http_port()) + "/scorepad/contest_info.dat";
+            String statusUrl = managerAddress.requireBaseUrl() + "/scorepad/contest_info.dat";
             logger.debug("Checking score status at: " + statusUrl);
             HttpRequest statusRequest = HttpRequest.newBuilder()
                 .timeout(Duration.ofSeconds(settingDTO.getScore_poll_timeout()))

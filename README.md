@@ -45,8 +45,9 @@ PCB revision `3.61+`.
 
 ### Run AeroJudge Device App Locally
 
-1. Create or edit `/var/opt/judge/settings.json` with the correct Score host
-   and port.
+1. Create or edit `/var/opt/judge/settings.json` with the device's line and judge
+   settings. On a device, use Device Pairing and Event Load to pair with an Event
+   Manager before loading or syncing an event.
 
 ```sh
 sudo vi /var/opt/judge/settings.json
@@ -55,8 +56,6 @@ eg.
 {
   "judge_id":1,
   "line_number":1,
-  "score_host":"192.168.8.100",
-  "score_http_port":80,
   "language":"en"
 }
 ```

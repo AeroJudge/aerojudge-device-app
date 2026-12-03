@@ -160,41 +160,15 @@
         </div>
       </div>
 
-      <!-- Step 2: Device Identity -->
-      <div class="admin-box">
-        <div class="admin-box-title">
-          <span class="step-number">2</span>
-          Device Identity
-        </div>
-
-        <div class="setting-row">
-          <div class="setting-label">Line Number:</div>
-          <div class="number-control">
-            <a href="#" class="btn number-btn blue" id="lineDown"><i class="material-icons">remove</i></a>
-            <span class="number-display" id="lineNumber">1</span>
-            <a href="#" class="btn number-btn blue" id="lineUp"><i class="material-icons">add</i></a>
-          </div>
-        </div>
-
-        <div class="setting-row">
-          <div class="setting-label">Judge Number:</div>
-          <div class="number-control">
-            <a href="#" class="btn number-btn blue" id="judgeDown"><i class="material-icons">remove</i></a>
-            <span class="number-display" id="judgeNumber">1</span>
-            <a href="#" class="btn number-btn blue" id="judgeUp"><i class="material-icons">add</i></a>
-          </div>
-        </div>
-      </div>
-
-      <!-- Step 3: Load Event -->
+      <!-- Step 2: Continue to pairing -->
       <div class="load-box">
         <div class="load-box-title">
-          <span class="step-number" style="background: #2e7d32;">3</span>
+          <span class="step-number" style="background: #2e7d32;">2</span>
           Connect to Score Server
         </div>
         <p style="margin-bottom: 15px; color: #555;">This will connect to Score and load the event data.</p>
-        <a href="#" id="loadEvent" class="waves-effect waves-light btn-large green darken-1 pulse">
-          <i class="material-icons left">cloud_download</i>Load Event
+        <a href="#" id="loadEvent" class="waves-effect waves-light btn-large blue">
+          Continue to Pairing
         </a>
       </div>
 
@@ -215,23 +189,14 @@
   <script src="materialize/js/materialize.js"></script>
   <script th:inline="javascript">
     /*<![CDATA[*/
-    const lineNumber = /*[[${lineNumber}]]*/ 1;
-    const judgeId = /*[[${judgeId}]]*/ 1;
     const maxSeqPerRound = /*[[${maxSeqPerRound}]]*/ 2;
     const sequenceType = /*[[${sequenceType}]]*/ 'std';
     const scoreMode = /*[[${scoreMode}]]*/ 'global';
-
-    let currentLineNumber = lineNumber;
-    let currentJudgeId = judgeId;
 
     document.addEventListener('DOMContentLoaded', function () {
       // Initialize floating action button
       var elems = document.querySelectorAll('.fixed-action-btn');
       M.FloatingActionButton.init(elems, { hoverEnabled: false });
-
-      // Set current values from server
-      $('#lineNumber').text(currentLineNumber);
-      $('#judgeNumber').text(currentJudgeId);
 
       // Set sequence count
       if (maxSeqPerRound == 1) {
@@ -247,110 +212,12 @@
       $("input[name=score_mode][value=" + scoreMode + "]").prop('checked', true);
     });
 
-    // Line Number controls
-    $('#lineDown').click(function(e) {
-      e.preventDefault();
-      if (currentLineNumber > 1) {
-        currentLineNumber--;
-        $('#lineNumber').text(currentLineNumber);
-      }
-    });
-
-    $('#lineUp').click(function(e) {
-      e.preventDefault();
-      if (currentLineNumber < 8) {
-        currentLineNumber++;
-        $('#lineNumber').text(currentLineNumber);
-      }
-    });
-
-    // Judge Number controls
-    $('#judgeDown').click(function(e) {
-      e.preventDefault();
-      if (currentJudgeId > 1) {
-        currentJudgeId--;
-        $('#judgeNumber').text(currentJudgeId);
-      }
-    });
-
-    $('#judgeUp').click(function(e) {
-      e.preventDefault();
-      if (currentJudgeId < 8) {
-        currentJudgeId++;
-        $('#judgeNumber').text(currentJudgeId);
-      }
-    });
-
-    // Load Event button
+    // Carry the First Boot choices to pairing without saving them.
     $("#loadEvent").click(function(e) {
       e.preventDefault();
-
-      var sequences = parseInt($('input[name="knownSeqCount"]:checked').val());
-      var seqType = $('input[name="sequenceType"]:checked').val();
-      var selectedMode = $('input[name="score_mode"]:checked').val();
-
-      // Step 1: Save settings (line_number, judge_id)
-      $.ajax({
-        type: "GET",
-        url: "/api/settings",
-        dataType: "json",
-        success: function(currentSettings) {
-          // Merge new values
-          currentSettings.line_number = $('#lineNumber').text();
-          currentSettings.judge_id = $('#judgeNumber').text();
-
-          // Save merged settings
-          $.ajax({
-            type: "POST",
-            url: "/api/settings",
-            data: JSON.stringify(currentSettings),
-            contentType: "application/json; charset=utf-8",
-            dataType: "json",
-            success: function(data) {
-              if (data.result === "ok") {
-                // Step 2: Load NEW event (edit=false)
-                $.ajax({
-                  type: "POST",
-                  url: "/api/comp?edit=false",
-                  data: JSON.stringify({
-                    score_mode: selectedMode,
-                    sequences: sequences,
-                    unknown_sequences: 1,
-                    sequenceType: seqType
-                  }),
-                  contentType: "application/json; charset=utf-8",
-                  dataType: "json",
-                  success: function(data) {
-                    if (data.result === "ok") {
-                      M.toast({ html: 'Event loaded successfully', classes: 'green', displayLength: 5000 });
-                      setTimeout(function() {
-                        window.location = '/validate-sequences';
-                      }, 2000);
-                    } else {
-                      M.toast({ html: 'Error: ' + data.message, classes: 'red', displayLength: 5000 });
-                    }
-                  },
-                  error: function(errObj) {
-                    var msg = 'Could not connect to Score server';
-                    if (typeof errObj.responseJSON != "undefined") {
-                      msg = 'Error: ' + errObj.responseJSON.message;
-                    }
-                    M.toast({ html: msg, classes: 'red', displayLength: 5000 });
-                  }
-                });
-              } else {
-                M.toast({ html: 'Error saving settings: ' + data.message, classes: 'red', displayLength: 5000 });
-              }
-            },
-            error: function() {
-              M.toast({ html: 'Error saving settings', classes: 'red', displayLength: 5000 });
-            }
-          });
-        },
-        error: function() {
-          M.toast({ html: 'Error fetching settings', classes: 'red', displayLength: 5000 });
-        }
-      });
+      window.location = '/pairing?sequences=' + encodeURIComponent($('input[name="knownSeqCount"]:checked').val())
+        + '&sequenceType=' + encodeURIComponent($('input[name="sequenceType"]:checked').val())
+        + '&score_mode=' + encodeURIComponent($('input[name="score_mode"]:checked').val());
     });
 
     /*]]>*/

@@ -50,10 +50,11 @@ public class SequenceService {
     private static final Logger logger = LoggerFactory.getLogger(SequenceService.class);
 
     private static final String SEQUENCES_DAT_PATH = SettingUtils.getApplicationConfigPath() + "/sequences.dat";
-    private String SEQUENCES_DAT_URL = "http://SCORE_HOST:SCORE_HTTP_PORT/scorepad/sequences.dat";
 
     @Autowired
     private SettingService settingService;
+    @Autowired
+    private ManagerAddressService managerAddress;
 
     @Autowired
     private CompService compService;
@@ -62,9 +63,9 @@ public class SequenceService {
         SettingDTO settingDTO = settingService.getSettings();
         int timeout = (int)Duration.ofSeconds(settingDTO.getScore_timeout()).toMillis();
 
-        SEQUENCES_DAT_URL = SEQUENCES_DAT_URL.replace("SCORE_HOST", settingDTO.getScore_host()).replace("SCORE_HTTP_PORT", String.valueOf(settingDTO.getScore_http_port()));
+        String url = managerAddress.requireBaseUrl() + "/scorepad/sequences.dat";
         // Updated deprecated URL, changed new URL(x) to URI.create(x).toURL() 2025-11 DPG
-        FileUtils.copyURLToFile(URI.create(SEQUENCES_DAT_URL).toURL(), new File(SEQUENCES_DAT_PATH),timeout,timeout);
+        FileUtils.copyURLToFile(URI.create(url).toURL(), new File(SEQUENCES_DAT_PATH),timeout,timeout);
     }
 
     public boolean isSequence(){
@@ -154,16 +155,17 @@ public class SequenceService {
                 return;
             }
 
-            // Get score settings
+            // Get timeout and the paired manager address for this request.
             SettingDTO settings = settingService.getSettings();
-            if (settings == null || settings.getScore_host() == null || settings.getScore_http_port() == 0) {
-                logger.warn("Score server configuration not found. Cannot download unknown figures.");
+            String baseUrl;
+            try { baseUrl = managerAddress.requireBaseUrl(); }
+            catch (IOException e) {
+                logger.warn("Cannot download unknown figures: {}", e.getMessage());
                 return;
             }
 
             // Build the URL
-            String url = String.format("http://%s:%d/aerojudge/eventdata/%d.zip",
-                    settings.getScore_host(), settings.getScore_http_port(), comp.getComp_id());
+            String url = baseUrl + "/aerojudge/eventdata/" + comp.getComp_id() + ".zip";
 
             logger.info("Downloading unknown figures zip from: {}", url);
 
