@@ -21,6 +21,17 @@
         document.body.appendChild(element);
         // Page scripts may initialize every modal; apply this prompt's options last.
         setTimeout(function() { M.Modal.init(element, { dismissible: false }); }, 0);
+        $('#denyPairingRequest').on('click', function() {
+          $.post('/api/pairing/local/request/dismiss').done(function() {
+            pairingRequestVisible = false;
+            M.Modal.getInstance(document.getElementById('pairingRequestModal')).close();
+          });
+        });
+        $('#approvePairingRequest').on('click', function() {
+          $.post('/api/pairing/local/request/dismiss').done(function() {
+            window.location = pairingFirstBootUrl();
+          });
+        });
       });
       function pairingFirstBootUrl() {
         if (window.location.pathname !== '/newcomp') return '/pairing';
@@ -49,17 +60,6 @@
           }
         }).always(function() { pairingRequestChecking = false; });
       }
-      $('#denyPairingRequest').on('click', function() {
-        $.post('/api/pairing/local/request/dismiss').done(function() {
-          pairingRequestVisible = false;
-          M.Modal.getInstance(document.getElementById('pairingRequestModal')).close();
-        });
-      });
-      $('#approvePairingRequest').on('click', function() {
-        $.post('/api/pairing/local/request/dismiss').done(function() {
-          window.location = pairingFirstBootUrl();
-        });
-      });
     </script>
   </div>
 </body>
