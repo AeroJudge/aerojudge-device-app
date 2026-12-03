@@ -94,6 +94,27 @@
       min-width: 50px;
       text-align: center;
     }
+    .identity-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 4px 0;
+    }
+    .identity-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      white-space: nowrap;
+    }
+    .identity-item .setting-label,
+    .identity-item .number-display {
+      min-width: 0;
+    }
+    .identity-note {
+      font-size: 1.5rem;
+      margin: 8px 0 6px;
+    }
     .warning-box {
       background: #ffebee;
       border: 2px solid #ef5350;
@@ -181,19 +202,21 @@
           Device Identity
         </div>
 
-        <div class="setting-row">
-          <div class="setting-label">Line Number:</div>
-          <span class="number-display" id="lineNumber" th:text="${lineNumber}">1</span>
+        <div class="identity-row">
+          <div class="identity-item">
+            <span class="setting-label">Line</span>
+            <span class="number-display" id="lineNumber" th:text="${lineNumber}">1</span>
+          </div>
+          <div class="identity-item">
+            <span class="setting-label">Judge</span>
+            <span class="number-display" id="judgeNumber" th:text="${judgeId}">1</span>
+          </div>
         </div>
 
-        <div class="setting-row">
-          <div class="setting-label">Judge Number:</div>
-          <span class="number-display" id="judgeNumber" th:text="${judgeId}">1</span>
-        </div>
-
+        <p class="identity-note">Reload event to change Line &amp; Judge numbers</p>
         <div class="center" style="margin-top: 6px;">
           <a href="/pairing" class="waves-effect waves-light btn blue">
-            Device Pairing and Event Load
+            Continue<i class="material-icons right">arrow_forward</i>
           </a>
         </div>
       </div>

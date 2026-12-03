@@ -10,13 +10,20 @@
   <link href="/device-gesture.css" rel="stylesheet" />
   <link href="/device-toast.css" rel="stylesheet" />
   <style>
-    .header-row { display:flex; align-items:center; justify-content:space-between; margin:12px 0 8px; }
-    .heading { font-size:2rem; margin:0; }
-    .nav-buttons { display:flex; gap:6px; }
-    .admin-box { border:2px solid #90a4ae; border-radius:8px; padding:12px 16px; background:#fafafa; margin-bottom:10px; }
-    .admin-box-title { font-size:1.6rem; font-weight:600; color:#455a64; }
+    .header-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; margin:20px 0 6px; }
+    .heading { font-size:calc(1.5vw + 2.5vh) !important; margin:0; }
+    .nav-buttons { display:flex; gap:5px; flex-wrap:wrap; }
+    .admin-box { border:2px solid #90a4ae; border-radius:8px; padding:8px 12px; background:#fafafa; margin-bottom:8px; }
+    .admin-box-title { font-size:1.9rem; line-height:1.2; font-weight:600; color:#455a64; margin-bottom:4px; }
+    .pairing-status-line { font-size:1.5rem; line-height:1.2; margin:3px 0; }
     .setting-row { display:flex; align-items:center; justify-content:space-between; padding:4px 0; }
-    .setting-label { font-size:1.5rem; }
+    .setting-label { font-size:1.75rem; font-weight:500; }
+    .identity-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 20px; padding:4px 0; }
+    .identity-item { display:flex; align-items:center; gap:12px; white-space:nowrap; }
+    .identity-actions, .pairing-actions { text-align:center; margin-top:6px; }
+    .event-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:6px; }
+    .event-actions .btn { padding:0 9px; }
+    .availability-note { font-size:1.35rem; margin:6px 0 0; text-align:center; }
     .number-control { display:flex; gap:10px; align-items:center; }
     .number-btn { width:50px; height:50px; padding:0; line-height:50px; }
     .number-display { min-width:50px; text-align:center; font-size:1.8rem; font-weight:600; }
@@ -49,29 +56,48 @@
         </div>
         <div th:if="${eventSettingsPresent}">
           <div class="admin-box">
-            <div class="admin-box-title">Pairing</div>
-            <p style="font-size:1.5rem; margin:5px 0;">Paired with: <span id="pairedWith">Not paired</span></p>
+            <div class="admin-box-title">Pairing Status</div>
+            <p class="pairing-status-line" id="unpairedStatus">Not paired</p>
+            <div id="pairingDetails" hidden>
+              <p class="pairing-status-line">Paired with: <span id="pairedWith"></span></p>
+              <p class="pairing-status-line">Event: <span id="pairedEvent"></span></p>
+            </div>
+            <div class="pairing-actions" th:if="${hasEvent}">
+              <button type="button" id="pairAnotherComputer" class="btn blue" disabled>Pair Another Computer</button>
+              <p class="availability-note" id="pairingAvailability"></p>
+            </div>
           </div>
           <div class="admin-box">
-            <div class="setting-row">
-              <span class="setting-label">Line Number:</span>
-              <div class="number-control" id="lineControl">
-                <a href="#" class="btn number-btn blue" id="lineDown"><i class="material-icons">remove</i></a>
-                <span class="number-display" id="lineNumber"></span>
-                <a href="#" class="btn number-btn blue" id="lineUp"><i class="material-icons">add</i></a>
+            <div class="admin-box-title">Line &amp; Judge Numbers</div>
+            <div class="identity-row">
+              <div class="identity-item">
+                <span class="setting-label">Line</span>
+                <div class="number-control" id="lineControl">
+                  <a href="#" class="btn number-btn blue" id="lineDown"><i class="material-icons">remove</i></a>
+                  <span class="number-display" id="lineNumber"></span>
+                  <a href="#" class="btn number-btn blue" id="lineUp"><i class="material-icons">add</i></a>
+                </div>
+              </div>
+              <div class="identity-item">
+                <span class="setting-label">Judge</span>
+                <div class="number-control" id="judgeControl">
+                  <a href="#" class="btn number-btn blue" id="judgeDown"><i class="material-icons">remove</i></a>
+                  <span class="number-display" id="judgeNumber"></span>
+                  <a href="#" class="btn number-btn blue" id="judgeUp"><i class="material-icons">add</i></a>
+                </div>
               </div>
             </div>
-            <div class="setting-row">
-              <span class="setting-label">Judge Number:</span>
-              <div class="number-control" id="judgeControl">
-                <a href="#" class="btn number-btn blue" id="judgeDown"><i class="material-icons">remove</i></a>
-                <span class="number-display" id="judgeNumber"></span>
-                <a href="#" class="btn number-btn blue" id="judgeUp"><i class="material-icons">add</i></a>
-              </div>
-            </div>
-            <div class="center-align" th:if="${hasEvent}"><a href="#changeWarning" class="btn blue modal-trigger" id="changeIdentity">Change</a></div>
+            <div class="identity-actions" th:if="${hasEvent}"><a href="#changeWarning" class="btn blue modal-trigger" id="changeIdentity">Change Line &amp; Judge</a></div>
           </div>
-          <div class="pair-actions"><button type="button" id="pairButton" class="btn-large blue">Pair</button></div>
+          <div class="admin-box">
+            <div class="admin-box-title">Event Load Options</div>
+            <div class="event-actions">
+              <button type="button" id="refreshCurrentEvent" class="btn blue" disabled>Refresh Current Event</button>
+              <button type="button" id="reloadCurrentEvent" class="btn blue" disabled>Reload Current Event</button>
+              <button type="button" id="loadNewEvent" class="btn blue" disabled>Load New Event</button>
+            </div>
+            <p class="availability-note" id="eventAvailability"></p>
+          </div>
         </div>
       </div>
 
@@ -105,6 +131,30 @@
     </div>
   </div>
 
+  <div id="refreshEventModal" class="modal device-modal device-modal--standard">
+    <div class="modal-content"><h5>Refresh Current Event?</h5><p>Get current event updates from the paired Event Manager. Scores will not be archived.</p></div>
+    <div class="modal-footer">
+      <button type="button" class="modal-close btn-flat">Exit</button>
+      <button type="button" id="confirmRefreshEvent" class="btn blue">Continue</button>
+    </div>
+  </div>
+
+  <div id="reloadEventModal" class="modal device-modal device-modal--standard">
+    <div class="modal-content"><h5>Reload Current Event?</h5><p>Reload this event from the paired Event Manager. Current scores will be archived.</p></div>
+    <div class="modal-footer">
+      <button type="button" class="modal-close btn-flat">Exit</button>
+      <button type="button" id="confirmReloadEvent" class="btn blue">Continue</button>
+    </div>
+  </div>
+
+  <div id="newEventModal" class="modal device-modal device-modal--standard">
+    <div class="modal-content"><h5>Load New Event?</h5><p>Pair with the Event Manager running the new event. Loading it will archive current scores.</p></div>
+    <div class="modal-footer">
+      <button type="button" class="modal-close btn-flat">Exit</button>
+      <button type="button" id="confirmNewEvent" class="btn blue">Continue</button>
+    </div>
+  </div>
+
   <script src="/jquery-3.6.4.min.js"></script>
   <script src="/materialize/js/materialize.js"></script>
   <script th:inline="javascript">
@@ -114,22 +164,63 @@
     const eventSequences = /*[[${sequences}]]*/ null;
     const eventSequenceType = /*[[${sequenceType}]]*/ null;
     const eventScoreMode = /*[[${scoreMode}]]*/ null;
+    const loadedEventId = /*[[${loadedEventId}]]*/ null;
     const originalLine = /*[[${lineNumber}]]*/ 1;
     const originalJudge = /*[[${judgeId}]]*/ 1;
     let line = hasEvent ? originalLine : null;
     let judge = hasEvent ? originalJudge : null;
     let changing = !hasEvent;
     let previousPhase = 'idle';
-    let polling = null;
+    let managers = [];
+    let savedPairing = null;
+    let pairingIntent = 'general';
+    let reading = false;
     let busy = false;
 
     function message(text) { $('#pairingMessage').text(text || ''); }
     function changed() { return hasEvent && (line !== originalLine || judge !== originalJudge); }
+    function currentManagerReady() {
+      return !!savedPairing && !!loadedEventId && savedPairing.eventId === loadedEventId
+          && managers.some(function(manager) {
+            return manager.id === savedPairing.managerId && manager.eventId === savedPairing.eventId;
+          });
+    }
+    function replacementReady() {
+      return !!loadedEventId && managers.some(function(manager) {
+        return manager.eventId === loadedEventId
+            && (!savedPairing || manager.id !== savedPairing.managerId);
+      });
+    }
+    function newEventReady() {
+      return managers.some(function(manager) {
+        return manager.eventId !== null && manager.eventId !== loadedEventId;
+      });
+    }
+    function eventAvailabilityMessage() {
+      if (!managers.length) return 'No Event Manager heard in the last 15 seconds.';
+      if (!hasEvent) return newEventReady() ? '' : 'No Event Manager has an event open.';
+      if (changed() && currentManagerReady()) return 'Reload the event to save changed Line and Judge numbers.';
+      if (!currentManagerReady()) {
+        if (!savedPairing) return 'This device is not paired with an Event Manager.';
+        if (savedPairing.eventId !== loadedEventId) return 'The saved pairing is for a different event.';
+        if (managers.some(function(manager) { return manager.id === savedPairing.managerId; }))
+          return 'The paired computer has a different event open.';
+        return 'The paired computer has not been heard in the last 15 seconds.';
+      }
+      return newEventReady() ? '' : 'No new event has been announced.';
+    }
     function controls() {
       $('#lineNumber').text(line === null ? '—' : line);
       $('#judgeNumber').text(judge === null ? '—' : judge);
       $('#lineControl a, #judgeControl a').toggle(changing);
-      $('#pairButton').prop('disabled', busy || !eventSettingsPresent || line === null || judge === null || !window.deviceReady);
+      $('#refreshCurrentEvent').prop('disabled', busy || changed() || !currentManagerReady());
+      $('#reloadCurrentEvent').prop('disabled', busy || !currentManagerReady());
+      $('#loadNewEvent').prop('disabled', busy || !newEventReady() || !window.deviceReady
+          || line === null || judge === null);
+      $('#pairAnotherComputer').prop('disabled', busy || !replacementReady() || !window.deviceReady);
+      $('#pairAnotherComputer').text(savedPairing ? 'Pair Another Computer' : 'Pair Computer for This Event');
+      $('#pairingAvailability').text(replacementReady() ? '' : 'No other computer for this event found.');
+      $('#eventAvailability').text(eventAvailabilityMessage());
     }
     function changeNumber(which, delta) {
       let value = which === 'line' ? line : judge;
@@ -145,7 +236,12 @@
 
     function show(view) {
       window.deviceReady = !!view.deviceId;
-      $('#pairedWith').text(view.pairing ? ((view.pairing.managerName || '') + ' — ' + (view.pairing.eventName || '')) : 'Not paired');
+      managers = view.managers || [];
+      savedPairing = view.pairing;
+      $('#unpairedStatus').prop('hidden', !!view.pairing);
+      $('#pairingDetails').prop('hidden', !view.pairing);
+      $('#pairedWith').text(view.pairing ? (view.pairing.managerName || '') : '');
+      $('#pairedEvent').text(view.pairing ? (view.pairing.eventName || '') : '');
       $('#pairingOpening').prop('hidden', view.phase !== 'idle');
       $('#pairingCode').prop('hidden', view.phase !== 'code');
       $('#pairingConfirm').prop('hidden', view.phase !== 'confirm');
@@ -153,30 +249,57 @@
         $('#deviceId').text(view.deviceId);
         $('#codeText').text(view.code);
       } else if (view.phase === 'confirm') {
-        $('#confirmHeading').text(view.sameEvent
-            ? 'Event ' + (view.eventName || '') + ' is already loaded on this device.'
+        const wrongReplacementEvent = pairingIntent === 'replacement' && !view.sameEvent;
+        $('#confirmHeading').text(wrongReplacementEvent ? 'Different event on this computer.'
+            : view.sameEvent ? 'Event ' + (view.eventName || '') + ' is already loaded on this device.'
             : 'Load event ' + (view.eventName || '') + '?');
-        $('#confirmDescription').text(view.sameEvent ? '' : 'Current scores will be archived.');
+        $('#confirmDescription').text(wrongReplacementEvent
+            ? 'Cancel and pair with a computer running the current event.'
+            : view.sameEvent ? '' : 'Current scores will be archived.');
         $('#confirmManager').text(view.managerName || '');
-        $('#continueChoice').toggle(!view.sameEvent);
-        $('#reloadChoice').toggle(!!view.sameEvent);
-        $('#keepChoice').toggle(!!view.sameEvent && !changed());
+        $('#continueChoice').toggle(!wrongReplacementEvent && !view.sameEvent);
+        $('#reloadChoice').toggle(!wrongReplacementEvent && !!view.sameEvent);
+        $('#keepChoice').toggle(!wrongReplacementEvent && !!view.sameEvent && !changed());
       }
       if (previousPhase === 'code' && view.phase === 'idle') message('Pairing code expired.');
       if (previousPhase === 'confirm' && view.phase === 'idle') message('Pairing was not confirmed in time.');
       if (!window.deviceReady && view.phase === 'idle') message('Device ID could not be read. Pairing is not available.');
       previousPhase = view.phase;
       controls();
-      if (view.phase !== 'idle' && !polling) polling = setInterval(readState, 1000);
-      if (view.phase === 'idle' && polling) { clearInterval(polling); polling = null; }
     }
-    function readState() { if (!busy) $.getJSON('/api/pairing/local/state').done(show); }
+    function readState() {
+      if (busy || reading) return;
+      reading = true;
+      $.getJSON('/api/pairing/local/state').done(show).always(function() { reading = false; });
+    }
 
-    $('#pairButton').on('click', function() {
+    function startPairing(intent) {
       if (busy) return;
+      pairingIntent = intent;
       busy = true; controls(); message('');
       $.post('/api/pairing/local/start').done(show).fail(function() { message('Could not start pairing.'); })
         .always(function() { busy = false; controls(); });
+    }
+    function openModal(id) { M.Modal.getInstance(document.getElementById(id)).open(); }
+    function closeModal(id) { M.Modal.getInstance(document.getElementById(id)).close(); }
+    $('#pairAnotherComputer').on('click', function() {
+      if (!replacementReady()) { message('No other computer for this event has been found.'); return; }
+      startPairing('replacement');
+    });
+    $('#refreshCurrentEvent').on('click', function() { openModal('refreshEventModal'); });
+    $('#reloadCurrentEvent').on('click', function() { openModal('reloadEventModal'); });
+    $('#loadNewEvent').on('click', function() { openModal('newEventModal'); });
+    $('#confirmReloadEvent').on('click', function() {
+      closeModal('reloadEventModal');
+      if (busy) return;
+      if (!currentManagerReady()) { message('The paired Event Manager is not available for this event.'); return; }
+      loadEvent();
+    });
+    $('#confirmNewEvent').on('click', function() {
+      closeModal('newEventModal');
+      if (busy) return;
+      if (!newEventReady()) { message('No Event Manager with a new event has been found.'); return; }
+      startPairing('new-event');
     });
     $('#cancelCode').on('click', function() {
       $.post('/api/pairing/local/cancel').done(function(view) { previousPhase = 'idle'; show(view); });
@@ -185,14 +308,41 @@
       if (busy) return;
       busy = true; $('.choice').prop('disabled', true);
       const choice = $(this).data('choice');
+      let loading = false;
       $.ajax({ type:'POST', url:'/api/pairing/local/confirm', contentType:'application/json',
         data:JSON.stringify({choice:choice}) }).done(function(view) {
           previousPhase = 'idle'; show(view);
           if (choice === 'keep') window.location = '/';
-          else if (choice === 'continue' || choice === 'reload') loadEvent();
+          else if (choice === 'continue' || choice === 'reload') { loading = true; loadEvent(); }
         }).fail(function(error) {
           message(error.responseJSON && error.responseJSON.message ? error.responseJSON.message : 'Could not confirm pairing.');
-        }).always(function() { busy = false; $('.choice').prop('disabled', false); controls(); });
+        }).always(function() {
+          if (!loading) busy = false;
+          $('.choice').prop('disabled', false); controls();
+        });
+    });
+
+    $('#confirmRefreshEvent').on('click', function() {
+      closeModal('refreshEventModal');
+      if (busy) return;
+      if (changed() || !currentManagerReady()) {
+        message('The paired Event Manager is not available for this event.'); return;
+      }
+      busy = true; controls(); message('');
+      $.ajax({ type:'POST', url:'/api/comp?edit=true', contentType:'application/json', dataType:'json',
+        data:JSON.stringify({ score_mode:eventScoreMode, sequences:eventSequences,
+          unknown_sequences:1, sequenceType:eventSequenceType }) }).done(function(result) {
+        if (result.result !== 'ok') {
+          message(result.message || 'Could not refresh event.');
+          busy = false; controls(); return;
+        }
+        M.toast({ html:'Event refreshed', classes:'green', displayLength:5000 });
+        setTimeout(function() { window.location = '/validate-sequences'; }, 2000);
+      }).fail(function(error) {
+        message(error.responseJSON && error.responseJSON.message
+            ? error.responseJSON.message : 'Could not refresh event.');
+        busy = false; controls();
+      });
     });
 
     function saveSettings() {
@@ -240,6 +390,7 @@
     document.addEventListener('DOMContentLoaded', function() {
       M.Modal.init(document.querySelectorAll('.modal'));
       controls(); readState();
+      setInterval(readState, 1000);
     });
     /*]]>*/
   </script>

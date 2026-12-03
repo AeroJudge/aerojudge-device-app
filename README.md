@@ -48,6 +48,9 @@ PCB revision `3.61+`.
 1. Create or edit `/var/opt/judge/settings.json` with the device's line and judge
    settings. On a device, use Device Pairing and Event Load to pair with an Event
    Manager before loading or syncing an event.
+   The Event Manager must announce its current `eventId` (a string, or `null`
+   when no event is open). The device uses announcements heard in the last 15
+   seconds and only exchanges data when that event ID matches its saved pairing.
 
 ```sh
 sudo vi /var/opt/judge/settings.json

@@ -1,6 +1,7 @@
 package com.aerojudge.judge.service;
 
 import com.aerojudge.judge.dto.DiscoveryConfig;
+import com.aerojudge.judge.dto.ManagerAnnouncement;
 import com.aerojudge.judge.dto.PairingRecord;
 import com.google.gson.JsonParser;
 import java.io.IOException;
@@ -9,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -115,12 +117,22 @@ class DiscoveryAndPairingBasicsTest {
                 DiscoveryService.buildAnnouncement("DPG-131", manager, "1599", true));
         String accepted = "{\"protocol\":\"aerojudge\",\"version\":1,\"type\":\"manager\",\"id\":\"" + manager + "\",\"eventId\":\"1599\"}";
         byte[] bytes = accepted.getBytes(StandardCharsets.UTF_8);
-        assertEquals(manager, DiscoveryService.parseManagerId(bytes, bytes.length).orElseThrow());
-        for (String field : List.of("protocol", "version", "type", "id")) {
+        assertEquals(new ManagerAnnouncement(manager, "1599"),
+                DiscoveryService.parseManagerAnnouncement(bytes, bytes.length).orElseThrow());
+        String noEvent = accepted.replace("\"1599\"", "null");
+        byte[] noEventBytes = noEvent.getBytes(StandardCharsets.UTF_8);
+        assertEquals(new ManagerAnnouncement(manager, null),
+                DiscoveryService.parseManagerAnnouncement(noEventBytes, noEventBytes.length).orElseThrow());
+        for (String field : List.of("protocol", "version", "type", "id", "eventId")) {
             var object = JsonParser.parseString(accepted).getAsJsonObject();
             object.remove(field);
             byte[] missing = object.toString().getBytes(StandardCharsets.UTF_8);
-            assertTrue(DiscoveryService.parseManagerId(missing, missing.length).isEmpty(), field);
+            assertTrue(DiscoveryService.parseManagerAnnouncement(missing, missing.length).isEmpty(), field);
+        }
+        for (String value : List.of("123", "true", "\"\"")) {
+            String invalid = accepted.replace("\"1599\"", value);
+            byte[] invalidBytes = invalid.getBytes(StandardCharsets.UTF_8);
+            assertTrue(DiscoveryService.parseManagerAnnouncement(invalidBytes, invalidBytes.length).isEmpty(), value);
         }
         for (String invalid : List.of("not JSON", "[]", "{}", "{\"type\":\"manager\",\"version\":1,\"id\":\"x\"}",
                 "{\"protocol\":\"other\",\"version\":1,\"type\":\"manager\",\"id\":\"x\"}",
@@ -131,15 +143,21 @@ class DiscoveryAndPairingBasicsTest {
                 "{\"protocol\":\"aerojudge\",\"version\":1,\"type\":\"manager\",\"id\":\"\"}",
                 "{\"protocol\":\"aerojudge\",\"version\":1,\"type\":\"manager\"}")) {
             byte[] invalidBytes = invalid.getBytes(StandardCharsets.UTF_8);
-            assertTrue(DiscoveryService.parseManagerId(invalidBytes, invalidBytes.length).isEmpty(), invalid);
+            assertTrue(DiscoveryService.parseManagerAnnouncement(invalidBytes, invalidBytes.length).isEmpty(), invalid);
         }
-        assertTrue(DiscoveryService.parseManagerId(new byte[1025], 1025).isEmpty());
+        assertTrue(DiscoveryService.parseManagerAnnouncement(new byte[1025], 1025).isEmpty());
     }
 
     @Test void pairingStorageAndManagerAddress() throws Exception {
         Path file = workspaceTemp().resolve("pairing.json");
         PairingStore store = new PairingStore(file);
-        ManagerAddressService address = new ManagerAddressService(store);
+        class Address extends ManagerAddressService {
+            long time;
+            Address(PairingStore pairingStore) { super(pairingStore); }
+            @Override protected long nanoTime() { return time; }
+            void advanceSeconds(long seconds) { time += TimeUnit.SECONDS.toNanos(seconds); }
+        }
+        Address address = new Address(store);
         assertTrue(store.get().isEmpty());
         assertEquals("This device is not paired with an Event Manager.",
                 assertThrows(IOException.class, address::requireBaseUrl).getMessage());
@@ -148,12 +166,25 @@ class DiscoveryAndPairingBasicsTest {
         assertEquals(record, new PairingStore(file).get().orElseThrow());
         assertEquals("The paired Event Manager has not been found on the network.",
                 assertThrows(IOException.class, address::requireBaseUrl).getMessage());
-        address.recordManager("manager-b", InetAddress.getByName("192.168.8.22"));
+        address.recordManager("manager-b", "1599", InetAddress.getByName("192.168.8.22"));
+        assertTrue(address.recentManagers().contains(new ManagerAnnouncement("manager-b", "1599")));
         assertTrue(address.getBaseUrl().isEmpty());
-        address.recordManager("manager-a", InetAddress.getByName("192.168.8.10"));
+        address.recordManager("manager-a", "1599", InetAddress.getByName("192.168.8.10"));
         assertEquals("http://192.168.8.10:8080", address.requireBaseUrl());
-        address.recordManager("manager-a", InetAddress.getByName("192.168.8.11"));
+        address.recordManager("manager-a", "1600", InetAddress.getByName("192.168.8.11"));
+        assertEquals("The paired Event Manager has a different event open.",
+                assertThrows(IOException.class, address::requireBaseUrl).getMessage());
+        address.recordManager("manager-a", null, InetAddress.getByName("192.168.8.11"));
+        assertTrue(address.getBaseUrl().isEmpty());
+        address.recordManager("manager-a", "1599", InetAddress.getByName("192.168.8.11"));
         assertEquals("http://192.168.8.11:8080", address.requireBaseUrl());
+        address.advanceSeconds(15);
+        assertEquals("http://192.168.8.11:8080", address.requireBaseUrl());
+        address.advanceSeconds(1);
+        assertTrue(address.getBaseUrl().isEmpty());
+        assertTrue(address.recentManagers().isEmpty());
+        address.recordManager("manager-a", "1599", InetAddress.getByName("192.168.8.12"));
+        assertEquals("http://192.168.8.12:8080", address.requireBaseUrl());
         PairingRecord unnamed = new PairingRecord("manager-a", null, "1599", null);
         store.save(unnamed);
         assertEquals(unnamed, new PairingStore(file).get().orElseThrow());

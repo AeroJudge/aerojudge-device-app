@@ -24,6 +24,7 @@ public class PairingService {
     private static final long CONFIRM_NANOS = TimeUnit.SECONDS.toNanos(90);
     private static final long REQUEST_NANOS = TimeUnit.MINUTES.toNanos(2);
     private final PairingStore pairingStore;
+    private final ManagerAddressService managerAddress;
     private final DeviceIdentityService identity;
     private final CompService compService;
     private final SecureRandom random = new SecureRandom();
@@ -36,8 +37,10 @@ public class PairingService {
     private PairingRequest pendingRequest;
     private long requestDeadline;
 
-    public PairingService(PairingStore pairingStore, DeviceIdentityService identity, CompService compService) {
+    public PairingService(PairingStore pairingStore, ManagerAddressService managerAddress,
+            DeviceIdentityService identity, CompService compService) {
         this.pairingStore = pairingStore;
+        this.managerAddress = managerAddress;
         this.identity = identity;
         this.compService = compService;
     }
@@ -51,7 +54,7 @@ public class PairingService {
                 phase == Phase.CONFIRM ? submission.managerName() : null,
                 phase == Phase.CONFIRM ? submission.eventName() : null,
                 phase == Phase.CONFIRM ? sameEvent : null,
-                pairingStore.get().orElse(null), pendingRequest);
+                pairingStore.get().orElse(null), pendingRequest, managerAddress.recentManagers());
     }
 
     public synchronized PairingView startPairing() {

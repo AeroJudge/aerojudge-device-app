@@ -16,6 +16,7 @@
     <script>
       let pairingRequestVisible = false;
       let pairingRequestChecking = false;
+      let pairingRequestApproving = false;
       document.addEventListener('DOMContentLoaded', function() {
         const element = document.getElementById('pairingRequestModal');
         document.body.appendChild(element);
@@ -28,8 +29,23 @@
           });
         });
         $('#approvePairingRequest').on('click', function() {
+          if (pairingRequestApproving) return;
+          pairingRequestApproving = true;
+          $('#approvePairingRequest').prop('disabled', true);
           $.post('/api/pairing/local/request/dismiss').done(function() {
-            window.location = pairingFirstBootUrl();
+            $.post('/api/pairing/local/start').done(function(view) {
+              if (view.phase === 'code') window.location = pairingFirstBootUrl();
+              else M.toast({ html: 'Pairing code is not available.', classes: 'red' });
+            }).fail(function() {
+              M.toast({ html: 'Could not start pairing.', classes: 'red' });
+            }).always(function() {
+              pairingRequestApproving = false;
+              $('#approvePairingRequest').prop('disabled', false);
+            });
+          }).fail(function() {
+            M.toast({ html: 'Could not approve pairing request.', classes: 'red' });
+            pairingRequestApproving = false;
+            $('#approvePairingRequest').prop('disabled', false);
           });
         });
       });

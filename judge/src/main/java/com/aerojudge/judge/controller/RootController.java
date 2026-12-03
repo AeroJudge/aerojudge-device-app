@@ -427,11 +427,13 @@ public class RootController {
         model.addAttribute("hasEvent", hasEvent);
         if (hasEvent) {
             CompDTO comp = compService.getComp();
+            model.addAttribute("loadedEventId", Integer.toString(comp.getComp_id()));
             model.addAttribute("sequences", comp.getSequences());
             model.addAttribute("sequenceType", comp.getSequenceType());
             model.addAttribute("scoreMode", comp.getScore_mode());
             model.addAttribute("eventSettingsPresent", true);
         } else {
+            model.addAttribute("loadedEventId", null);
             model.addAttribute("sequences", sequences);
             model.addAttribute("sequenceType", sequenceType);
             model.addAttribute("scoreMode", scoreMode);

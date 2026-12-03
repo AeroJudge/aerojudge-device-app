@@ -1,10 +1,12 @@
 package com.aerojudge.judge.service;
 
 import com.aerojudge.judge.dto.CompDTO;
+import com.aerojudge.judge.dto.ManagerAnnouncement;
 import com.aerojudge.judge.dto.PairingReply;
 import com.aerojudge.judge.dto.PairingRequest;
 import com.aerojudge.judge.dto.PairingSubmission;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -18,6 +20,7 @@ import static org.mockito.Mockito.*;
 class PairingServiceTest {
     private static final String MANAGER = "manager-a";
     private PairingStore store;
+    private ManagerAddressService address;
     private DeviceIdentityService identity;
     private CompService comp;
     private FakePairing pairing;
@@ -25,8 +28,9 @@ class PairingServiceTest {
         long time;
         int wakes;
         boolean wakeFails;
-        FakePairing(PairingStore store, DeviceIdentityService identity, CompService comp) {
-            super(store, identity, comp);
+        FakePairing(PairingStore store, ManagerAddressService address,
+                DeviceIdentityService identity, CompService comp) {
+            super(store, address, identity, comp);
         }
         @Override protected long nanoTime() { return time; }
         @Override protected void runWakeCommand() throws IOException {
@@ -42,7 +46,14 @@ class PairingServiceTest {
         identity = mock(DeviceIdentityService.class);
         when(identity.getDeviceId()).thenReturn(Optional.of("DPG-131"));
         comp = mock(CompService.class);
-        pairing = new FakePairing(store, identity, comp);
+        address = new ManagerAddressService(store);
+        pairing = new FakePairing(store, address, identity, comp);
+    }
+
+    @Test void localViewIncludesRecentManagerEvents() throws Exception {
+        assertTrue(pairing.getView().managers().isEmpty());
+        address.recordManager(MANAGER, "1599", InetAddress.getByName("192.168.8.10"));
+        assertTrue(pairing.getView().managers().contains(new ManagerAnnouncement(MANAGER, "1599")));
     }
 
     private PairingSubmission submission(String code, String event) {
@@ -150,7 +161,7 @@ class PairingServiceTest {
         Path missingParent = Files.createTempDirectory(Path.of("target"), "pairing-write-test-")
                 .resolve("missing").resolve("pairing.json");
         PairingStore unwritable = new PairingStore(missingParent);
-        FakePairing service = new FakePairing(unwritable, identity, comp);
+        FakePairing service = new FakePairing(unwritable, new ManagerAddressService(unwritable), identity, comp);
         String code = service.startPairing().code();
         CompletableFuture<PairingReply> reply = CompletableFuture.supplyAsync(() -> service.submit(submission(code, "1599")));
         for (int i = 0; i < 100 && !"confirm".equals(service.getView().phase()); i++) Thread.sleep(10);

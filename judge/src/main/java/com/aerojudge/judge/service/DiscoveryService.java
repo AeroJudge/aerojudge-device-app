@@ -2,6 +2,7 @@ package com.aerojudge.judge.service;
 
 import com.aerojudge.judge.dto.CompDTO;
 import com.aerojudge.judge.dto.DiscoveryConfig;
+import com.aerojudge.judge.dto.ManagerAnnouncement;
 import com.aerojudge.judge.utils.SettingUtils;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
@@ -108,8 +109,9 @@ public class DiscoveryService {
                     DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
                     try {
                         socket.receive(packet);
-                        parseManagerId(packet.getData(), packet.getLength())
-                                .ifPresent(id -> managerAddress.recordManager(id, packet.getAddress()));
+                        parseManagerAnnouncement(packet.getData(), packet.getLength())
+                                .ifPresent(manager -> managerAddress.recordManager(
+                                        manager.id(), manager.eventId(), packet.getAddress()));
                     } catch (SocketTimeoutException ignored) { }
                 }
             } catch (Exception e) {
@@ -145,7 +147,7 @@ public class DiscoveryService {
                 + ",\"eventId\":" + gson.toJson(eventId) + (pairing ? ",\"pairing\":true" : "") + "}";
     }
 
-    static Optional<String> parseManagerId(byte[] data, int length) {
+    static Optional<ManagerAnnouncement> parseManagerAnnouncement(byte[] data, int length) {
         if (length < 1 || length > 1024 || length > data.length) return Optional.empty();
         try {
             JsonElement parsed = JsonParser.parseString(new String(data, 0, length, StandardCharsets.UTF_8));
@@ -157,7 +159,12 @@ public class DiscoveryService {
                     || !object.get("version").getAsJsonPrimitive().isNumber()
                     || !"1".equals(object.get("version").getAsString())) return Optional.empty();
             String id = string(object, "id");
-            return id == null || id.isBlank() ? Optional.empty() : Optional.of(id);
+            if (id == null || id.isBlank() || !object.has("eventId")) return Optional.empty();
+            JsonElement event = object.get("eventId");
+            if (event.isJsonNull()) return Optional.of(new ManagerAnnouncement(id, null));
+            String eventId = string(object, "eventId");
+            return eventId == null || eventId.isBlank() ? Optional.empty()
+                    : Optional.of(new ManagerAnnouncement(id, eventId));
         } catch (Exception e) { return Optional.empty(); }
     }
 
